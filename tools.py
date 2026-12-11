@@ -1,33 +1,29 @@
-from langchain_community.tools import WikipediaQueryRun, DuckDuckGoSearchRun
-from langchain_community.utilities import WikipediaAPIWrapper
-from langchain_core.tools import Tool
 from datetime import datetime
+from ddgs import DDGS 
+import wikipedia
+from langchain.tools import tool
+import trafilatura
 
-
-def save_to_txt(data: str, filename: str = "research_output.txt"):
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    formatted_text = f"--- Research Output ---\nTimestamp: {timestamp}\n\n{data}\n\n"
-
-    with open(filename, "a", encoding="utf-8") as f:
-        f.write(formatted_text)
-    
-    return f"Data successfully saved to {filename}"
-
-save_tool = Tool(
-    name="save_text_to_file",
-    func=save_to_txt,
-    description="Saves structured research data to a text file.",
-)
-
-
-search = DuckDuckGoSearchRun()
 @tool
-search_tool = Tool(
-    name="search",
-    func=search.run,
-    description="Search the web for information",
-)
+def search_web(query: str) -> str:
+    """Search the web for current information on a given query."""
+    try:
+        results = DDGS(timeout=15).text(query, max_results=2, backend="brave, yahoo")
+        return "\n".join([r["href"] for r in results]) if results else "No URLs found."
+    except Exception as e:
+        return f"Search error: {e}"
 
-api_wrapper = WikipediaAPIWrapper(top_k_results=1, doc_content_chars_max=100)
-wiki_tool = WikipediaQueryRun(api_wrapper=api_wrapper)
 
+@tool
+def read_webpage(url: str) -> str:
+    """Fetch and extract the main readable text from a webpage URL."""
+    if not url.startswith(("http://", "https://")):
+        return "Invalid URL: must start with http:// or https://. Use search_web first to find a valid URL."
+    try:
+        downloaded = trafilatura.fetch_url(url)
+        if not downloaded:
+            return f"Failed to fetch webpage at {url}."
+        text = trafilatura.extract(downloaded)
+        return text[:4000] if text else "No readable text found on that page."
+    except Exception as e:
+        return f"Error reading webpage: {e}"

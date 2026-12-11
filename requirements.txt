@@ -1,6 +1,5 @@
 langchain 
 wikipedia 
-langchain-community 
 langchain-openai
 langchain-anthropic
 python-dotenv
@@ -8,3 +7,6 @@ pydantic
 duckduckgo-search
 langchain_google_genai
 langchain_core
+ddgs
+wikipedia
+trafilatura
